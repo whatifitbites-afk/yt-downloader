@@ -57,7 +57,7 @@
 
 <script>
   // TODO: replace with your real Render URL, e.g. https://yt-downloader-server-xxxx.onrender.com
-  const SERVER = 'https://YOUR-RENDER-URL.onrender.com';
+  const SERVER = 'https://https://yt-downloader-z45u.onrender.com.onrender.com';
 
   function download() {
     const url = document.getElementById('url').value.trim();
@@ -68,7 +68,7 @@
     if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
       status.textContent = 'That does not look like a YouTube link.'; return;
     }
-    if (SERVER.includes('YOUR-RENDER-URL')) {
+    if (SERVER.includes('https://yt-downloader-z45u.onrender.com')) {
       status.textContent = 'Server not set up yet — deploy the backend first (see README).';
       return;
     }
