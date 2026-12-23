@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Video Downloader — MP4 & MP3</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #0f0f0f; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 16px; }
+  h1 { font-size: 32px; margin-bottom: 8px; }
+  h1 span { color: #ff0000; }
+  p.sub { color: #aaa; margin-bottom: 32px; }
+  .box { background: #1c1c1c; border: 1px solid #333; border-radius: 16px; padding: 28px; width: 100%; max-width: 640px; }
+  input[type="text"] { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid #444; background: #111; color: #fff; font-size: 16px; }
+  .row { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  select { flex: 1; min-width: 140px; padding: 12px; border-radius: 10px; border: 1px solid #444; background: #111; color: #fff; font-size: 16px; }
+  button { flex: 2; min-width: 160px; padding: 14px; border-radius: 10px; border: none; background: #ff0000; color: #fff; font-size: 17px; font-weight: bold; cursor: pointer; }
+  button:hover { background: #cc0000; }
+  button:disabled { background: #555; cursor: not-allowed; }
+  #status { margin-top: 18px; color: #ffcc00; min-height: 20px; }
+  .note { margin-top: 24px; color: #888; font-size: 13px; line-height: 1.6; max-width: 640px; text-align: center; }
+  .features { display: flex; gap: 12px; margin-top: 24px; flex-wrap: wrap; justify-content: center; }
+  .feat { background: #1c1c1c; border: 1px solid #333; border-radius: 12px; padding: 14px 18px; font-size: 14px; }
+</style>
+</head>
+<body>
+  <h1><span>▶</span> Free Video Downloader</h1>
+  <p class="sub">Download videos as MP4 &amp; audio as MP3 — free</p>
+
+  <div class="box">
+    <input id="url" type="text" placeholder="Paste a YouTube link here — https://www.youtube.com/watch?v=...">
+    <div class="row">
+      <select id="format">
+        <option value="mp4">MP4 — Video</option>
+        <option value="mp3">MP3 — Audio only</option>
+      </select>
+      <button id="btn" onclick="download()">Download</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="features">
+    <div class="feat">✓ Free</div>
+    <div class="feat">✓ MP4 &amp; MP3</div>
+    <div class="feat">✓ No account needed</div>
+    <div class="feat">✓ Works on phone &amp; PC</div>
+  </div>
+
+  <p class="note">
+    Only download videos you own, or videos that are Creative Commons / public domain,
+    or where the creator allows downloading. Downloading other people's copyrighted
+    videos without permission is against YouTube's terms.
+    <br><br>
+    Note: this page needs the free backend server (see README) to be deployed and
+    running. Set your server URL in the <code>SERVER</code> line below before deploying.
+  </p>
+
+<script>
+  // TODO: replace with your real Render URL, e.g. https://yt-downloader-server-xxxx.onrender.com
+  const SERVER = 'https://YOUR-RENDER-URL.onrender.com';
+
+  function download() {
+    const url = document.getElementById('url').value.trim();
+    const format = document.getElementById('format').value;
+    const status = document.getElementById('status');
+    const btn = document.getElementById('btn');
+    if (!url) { status.textContent = 'Please paste a YouTube link first.'; return; }
+    if (!url.includes('youtube.com') && !url.includes('youtu.be')) {
+      status.textContent = 'That does not look like a YouTube link.'; return;
+    }
+    if (SERVER.includes('YOUR-RENDER-URL')) {
+      status.textContent = 'Server not set up yet — deploy the backend first (see README).';
+      return;
+    }
+    status.textContent = 'Starting download… (first time after idle can take 1–2 minutes while the free server wakes up)';
+    btn.disabled = true;
+    window.open(`${SERVER}/download?url=${encodeURIComponent(url)}&format=${format}`, '_blank');
+    setTimeout(() => { btn.disabled = false; status.textContent = ''; }, 5000);
+  }
+</script>
+</body>
+</html>
