@@ -32,13 +32,17 @@ app.get('/download', (req, res) => {
 
   // yt-dlp is far more reliable than ytdl-core against YouTube's current blocks.
   // -f: best mp4 video+audio for mp4; best audio, converted to mp3, for mp3.
+  // player_client=android: YouTube's web player demands a signed-in bot check from
+  // datacenter IPs, while the Android client still serves the same videos.
   const args = format === 'mp3'
     ? ['-f', 'bestaudio/best', '--extract-audio', '--audio-format', 'mp3',
       '--audio-quality', '0', '--no-playlist', '--no-warnings',
+      '--extractor-args', 'youtube:player_client=android',
       '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       '-o', '-', url]
     : ['-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
       '--merge-output-format', 'mp4', '--no-playlist', '--no-warnings',
+      '--extractor-args', 'youtube:player_client=android',
       '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       '-o', '-', url];
 
