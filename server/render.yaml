@@ -2,5 +2,5 @@ services:
   - type: web
     name: yt-downloader-server
     env: node
-    buildCommand: npm install
+    buildCommand: bash build.sh
     startCommand: node index.js
