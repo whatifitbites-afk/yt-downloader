@@ -3,6 +3,12 @@ const cors = require('cors');
 const { spawn } = require('child_process');
 const path = require('path');
 
+// yt-dlp and ffmpeg are installed by build.sh into ./bin (Render's /usr/local/bin
+// is read-only), so run the local yt-dlp binary and put ./bin on PATH so yt-dlp
+// can find ffmpeg for merging/converting.
+const BIN_DIR = path.join(__dirname, 'bin');
+const YTDLP = path.join(BIN_DIR, 'yt-dlp');
+
 const app = express();
 app.use(cors());
 
@@ -17,7 +23,6 @@ function isYouTubeUrl(url) {
       u.hostname === 'music.youtube.com';
   } catch { return false; }
 }
-
 app.get('/download', (req, res) => {
   const url = req.query.url;
   const format = req.query.format || 'mp4'; // mp4 or mp3
@@ -29,25 +34,24 @@ app.get('/download', (req, res) => {
   // -f: best mp4 video+audio for mp4; best audio, converted to mp3, for mp3.
   const args = format === 'mp3'
     ? ['-f', 'bestaudio/best', '--extract-audio', '--audio-format', 'mp3',
-       '--audio-quality', '0', '--no-playlist', '--no-warnings',
-       '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-       '-o', '-', url]
+      '--audio-quality', '0', '--no-playlist', '--no-warnings',
+      '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      '-o', '-', url]
     : ['-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
-       '--merge-output-format', 'mp4', '--no-playlist', '--no-warnings',
-       '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36',
-       '-o', '-', url];
+      '--merge-output-format', 'mp4', '--no-playlist', '--no-warnings',
+      '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      '-o', '-', url];
 
-  const ytdlp = spawn('yt-dlp', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  // Stream the media straight to the client — no file is kept on the server.
+  const ytdlp = spawn(YTDLP, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PATH: BIN_DIR + ':' + process.env.PATH } });
   let stderr = '';
   let headersSent = false;
   let timedOut = false;
-
   const timer = setTimeout(() => {
     timedOut = true;
     ytdlp.kill('SIGKILL');
     if (!headersSent) res.status(504).send('Download timed out — please try again.');
   }, 240000); // 4 minutes, under Render's timeout
-
   ytdlp.stdout.on('data', (chunk) => {
     if (timedOut) return;
     if (!headersSent) {
@@ -59,9 +63,7 @@ app.get('/download', (req, res) => {
     }
     res.write(chunk);
   });
-
   ytdlp.stderr.on('data', (d) => { stderr += d.toString(); });
-
   ytdlp.on('close', (code) => {
     clearTimeout(timer);
     if (timedOut) return;
@@ -75,13 +77,11 @@ app.get('/download', (req, res) => {
       res.end();
     }
   });
-
   ytdlp.on('error', (err) => {
     clearTimeout(timer);
     console.error('yt-dlp spawn error:', err);
     if (!headersSent) res.status(500).send('Download failed — server error, please try again.');
   });
-
   req.on('close', () => { if (!res.writableEnded) ytdlp.kill('SIGKILL'); });
 });
 
