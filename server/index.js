@@ -5,7 +5,7 @@ const path = require('path');
 
 // yt-dlp and ffmpeg are installed by build.sh into ./bin (Render's /usr/local/bin
 // is read-only), so run the local yt-dlp binary and put ./bin on PATH so yt-dlp
-// can find ffmpeg for merging/converting.
+// can find ffmpeg for converting to mp3.
 const BIN_DIR = path.join(__dirname, 'bin');
 const YTDLP = path.join(BIN_DIR, 'yt-dlp');
 
@@ -31,18 +31,18 @@ app.get('/download', (req, res) => {
   }
 
   // yt-dlp is far more reliable than ytdl-core against YouTube's current blocks.
-  // -f: best mp4 video+audio for mp4; best audio, converted to mp3, for mp3.
-  // player_client=android: YouTube's web player demands a signed-in bot check from
-  // datacenter IPs, while the Android client still serves the same videos.
+  // player_client=tv: YouTube's web/Android players demand a signed-in bot check
+  // from datacenter IPs, while the TV client still serves the same videos.
+  // mp4 uses a single progressive file (no ffmpeg merge) because the static ffmpeg
+  // build segfaults on this host; mp3 still uses ffmpeg to convert best audio.
   const args = format === 'mp3'
     ? ['-f', 'bestaudio/best', '--extract-audio', '--audio-format', 'mp3',
       '--audio-quality', '0', '--no-playlist', '--no-warnings',
-      '--extractor-args', 'youtube:player_client=android',
+      '--extractor-args', 'youtube:player_client=tv',
       '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       '-o', '-', url]
-    : ['-f', 'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
-      '--merge-output-format', 'mp4', '--no-playlist', '--no-warnings',
-      '--extractor-args', 'youtube:player_client=android',
+    : ['-f', 'best[ext=mp4]/best', '--no-playlist', '--no-warnings',
+      '--extractor-args', 'youtube:player_client=tv',
       '--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
       '-o', '-', url];
 
